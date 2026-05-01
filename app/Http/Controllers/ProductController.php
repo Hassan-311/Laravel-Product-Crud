@@ -14,8 +14,12 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        if($request->ajax()){
+            $products = Product::latest()->get();
+            return response()->json(['products' => $products]);
+        }
         $products = Product::orderBy('created_at','desc')->get();
         return view('products.index', compact('products'));
     }
@@ -41,7 +45,11 @@ class ProductController extends Controller
         ]);
 
         if($validator->fails()){
-            return redirect()->back()->withErrors($validator)->withInput();
+            return response()->json([
+                'status' => false,
+                'error' => $validator->errors()
+
+            ],422);
         }
 
         $product = new Product();
@@ -58,7 +66,11 @@ class ProductController extends Controller
 
         $product->save();
 
-        return redirect()->route('products.index')->with('success', 'Product added successfully');
+        return response()->json([
+            'status' => true,
+            'message' => 'Product Added Successfully',
+            'data' => $product
+        ]);
     }
 
     /**
@@ -99,7 +111,11 @@ class ProductController extends Controller
         }
         $product->save();
 
-        return redirect()->route('products.index')->with('success','Product Updated');
+        return response()->json([
+            'status' => true,
+            'message' => 'Product Updated Successfully',
+            'data' => $product
+        ]);
 
 
     }
@@ -112,10 +128,16 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         if($product->image){
-            Storage::delete('public/'.$product->image);
+            $path = public_path('uploads/products/'.$product->image);
+            if(file_exists($path)){
+              unlink($path);
+        }
         }
         $product->delete();
 
-        return redirect(route('products.index'))->with('success','Product deleted');
+        return response()->json([
+            'status' => true,
+            'message' => 'Product Deleted Successfully'
+        ]);
     }
 }
